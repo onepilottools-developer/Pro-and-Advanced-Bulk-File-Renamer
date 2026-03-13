@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Bulk File Renamer & Zipper</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- JSZip Library for creating ZIP files directly in browser -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    
+    <style>
+        /* Pro White UI Variables */
+        :root {
+            --bg-color: #f3f4f6;
+            --surface: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #10b981;
+            --success-hover: #059669;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            background: var(--surface);
+            padding: 16px 32px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            z-index: 10;
+        }
+        
+        .logo {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .badge {
+            background: #eff6ff;
+            color: var(--primary);
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            border: 1px solid #bfdbfe;
+        }
+
+        /* Main Layout */
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            padding: 24px;
+            gap: 24px;
+        }
+
+        /* Left Panel - Controls */
+        .controls-panel {
+            width: 360px;
+            background: var(--surface);
+            border-radius: 16px;
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border);
+        }
+
+        /* Right Panel - Preview */
+        .preview-panel {
+            flex: 1;
+            background: var(--surface);
+            border-radius: 16px;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        /* Inputs & Forms */
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .main-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--text-main);
+            transition: var(--transition);
+            background: #f9fafb;
+        }
+
+        .main-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--surface);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        select, input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            background: #f9fafb;
+            transition: var(--transition);
+        }
+
+        select:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--surface);
+        }
+
+        .flex-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-zip {
+            background: var(--success);
+            color: white;
+            margin-top: auto;
+            box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2);
+        }
+
+        .btn-zip:hover {
+            background: var(--success-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-zip:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Dropzone */
+        .dropzone {
+            padding: 30px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+            background: #f8fafc;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .dropzone:hover, .dropzone.dragover {
+            background: #eff6ff;
+        }
+
+        .dropzone.dragover {
+            border-bottom: 2px dashed var(--primary);
+        }
+
+        .dropzone h3 { color: var(--text-main); font-size: 18px; margin-top: 10px; }
+        .dropzone p { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+
+        /* Table Area */
+        .table-container {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f3f4f6;
+            padding: 12px 20px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            position: sticky;
+            top: 0;
+            border-bottom: 1px solid var(--border);
+            z-index: 5;
+        }
+
+        td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            color: var(--text-main);
+            transition: background 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .old-name {
+            color: var(--text-muted);
+            text-decoration: line-through;
+            font-size: 13px;
+        }
+
+        .new-name {
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .ext-badge {
+            background: #e2e8f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Loader */
+        .loader {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top: 3px solid white;
+            width: 18px;
+            height: 18px;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            Bulk File Renamer
+        </div>
+        <div class="badge">1-Click ZIP Download</div>
+    </header>
+
+    <div class="container">
+        <!-- Controls Panel -->
+        <div class="controls-panel">
+            
+            <div class="control-group">
+                <label style="color: var(--primary);">✨ New Exact File Name</label>
+                <input type="text" id="baseName" class="main-input" placeholder="Type new name here..." oninput="generatePreview()">
+                <p style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">Whatever you type here will completely replace the old names.</p>
+            </div>
+
+            <div class="control-group">
+                <label>Numbering Format (Auto Added)</label>
+                <div class="flex-row">
+                    <select id="numFormat" onchange="generatePreview()">
+                        <option value="1">1, 2, 3...</option>
+                        <option value="01" selected>01, 02, 03...</option>
+                        <option value="001">001, 002, 003...</option>
+                    </select>
+                    <input type="number" id="startNum" value="1" min="1" oninput="generatePreview()" title="Starting Number">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Separator</label>
+                <select id="separator" onchange="generatePreview()">
+                    <option value=" - ">Space Dash Space ( - )</option>
+                    <option value="_">Underscore ( _ )</option>
+                    <option value="-">Dash ( - )</option>
+                    <option value=" ">Space (   )</option>
+                    <option value="">No Space</option>
+                </select>
+            </div>
+
+            <button id="zipBtn" class="btn btn-zip" onclick="downloadZip()" disabled>
+                <div class="loader" id="spinner"></div>
+                <span id="btnText">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 5px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    Download All in 1 ZIP
+                </span>
+            </button>
+        </div>
+
+        <!-- Preview Panel -->
+        <div class="preview-panel">
+            <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" style="margin-bottom: 10px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <h3>Click or Drag & Drop Files Here</h3>
+                <p>Add as many files as you want</p>
+                <input type="file" id="fileInput" multiple style="display: none;" onchange="handleFiles(this.files)">
+            </div>
+            
+            <div class="table-container">
+                <table id="fileTable">
+                    <thead>
+                        <tr>
+                            <th width="8%">No.</th>
+                            <th width="42%">Old Name</th>
+                            <th width="50%">Final Name (Will be in ZIP)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fileList">
+                        <tr>
+                            <td colspan="3" style="text-align:center; padding: 60px 20px; color: var(--text-muted);">
+                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="1" style="margin-bottom: 10px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg><br>
+                                No files added yet.<br>Drop some files to see the magic.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Logic -->
+    <script>
+        let filesData = [];
+
+        // Drag and Drop Handling
+        const dropzone = document.getElementById('dropzone');
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('dragover');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        // Store Files
+        function handleFiles(files) {
+            for(let i = 0; i < files.length; i++) {
+                let file = files[i];
+                let fullName = file.name;
+                let lastDot = fullName.lastIndexOf('.');
+                
+                let ext = lastDot !== -1 ? fullName.substring(lastDot) : '';
+
+                filesData.push({
+                    fileObj: file,
+                    originalName: fullName,
+                    extension: ext,
+                    finalName: ''
+                });
+            }
+            generatePreview();
+        }
+
+        // Generate Preview Logic
+        function generatePreview() {
+            const tbody = document.getElementById('fileList');
+            const zipBtn = document.getElementById('zipBtn');
+            let baseName = document.getElementById('baseName').value.trim();
+            const numFormat = document.getElementById('numFormat').value;
+            const startNum = parseInt(document.getElementById('startNum').value) || 1;
+            const separator = document.getElementById('separator').value;
+
+            // Default name if user hasn't typed anything yet
+            if (baseName === '') baseName = "File";
+
+            tbody.innerHTML = '';
+
+            if (filesData.length === 0) {
+                zipBtn.disabled = true;
+                tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding: 60px; color: var(--text-muted);">No files added yet.</td></tr>`;
+                return;
+            }
+
+            zipBtn.disabled = false;
+
+            filesData.forEach((item, index) => {
+                // Calculate Number padding (01, 001, etc)
+                let currentNum = startNum + index;
+                let formattedNum = currentNum.toString();
+                
+                if (numFormat === '01') {
+                    formattedNum = formattedNum.padStart(2, '0');
+                } else if (numFormat === '001') {
+                    formattedNum = formattedNum.padStart(3, '0');
+                }
+
+                // Create completely new name
+                let newNameOnly = baseName + separator + formattedNum;
+                item.finalName = newNameOnly + item.extension;
+
+                // Create Table Row
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="color: var(--text-muted); font-weight: 500;">${index + 1}</td>
+                    <td><span class="old-name">${item.originalName}</span></td>
+                    <td>
+                        <span class="new-name">${newNameOnly}</span>
+                        <span class="ext-badge">${item.extension}</span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // JSZip Logic: Create 1 ZIP file and download it
+        function downloadZip() {
+            if (filesData.length === 0) return;
+
+            const zipBtn = document.getElementById('zipBtn');
+            const btnText = document.getElementById('btnText');
+            const spinner = document.getElementById('spinner');
+
+            // Show Loading State
+            zipBtn.disabled = true;
+            spinner.style.display = 'inline-block';
+            btnText.innerText = 'Compressing into ZIP...';
+
+            const zip = new JSZip();
+
+            // Add all files to ZIP folder with their NEW EXACT NAMES
+            filesData.forEach(item => {
+                zip.file(item.finalName, item.fileObj);
+            });
+
+            // Generate ZIP file
+            zip.generateAsync({ type: "blob" }).then(function(content) {
+                // Create Download Link
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(content);
+                
+                // Name of the downloaded ZIP file
+                let baseName = document.getElementById('baseName').value.trim() || "Renamed_Files";
+                link.download = baseName + "_Collection.zip";
+                
+                // Trigger Download
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                // Reset Button State
+                spinner.style.display = 'none';
+                btnText.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 5px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Download All in 1 ZIP';
+                zipBtn.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>
